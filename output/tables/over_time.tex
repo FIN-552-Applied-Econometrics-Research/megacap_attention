@@ -9,24 +9,24 @@
  & 2005--2010 & 2011--2017 & 2018--2025 \\
 \midrule
 \multicolumn{4}{l}{\emph{Panel A: CAR$(0,+1)$}} \\
-SUE $\times$ MegaDay ($\beta_3$) & $-0.324$ & $-0.186$ & $0.153$ \\
- & $(-1.14)$ & $(-0.47)$ & $(0.62)$ \\
-95\% CI & $[-0.88, 0.23]$ & $[-0.96, 0.59]$ & $[-0.33, 0.64]$ \\
-CI width & 1.12 & 1.55 & 0.96 \\
-SUE ($\beta_1$) & $0.882$ & $3.364$ & $1.746$ \\
-Treated / events & 8,952 / 110 & 7,897 / 96 & 15,619 / 143 \\
-Observations & 17,914 & 15,775 & 31,104 \\
-Equal across periods: $\chi^2(2)$ = 1.90, $p$ = 0.39 & \multicolumn{3}{l}{Trend in $\beta_3$ per decade: $0.198$ ($t$ = $0.65$)} \\[2pt]
+SUE $\times$ MegaDay ($\beta_3$) & $-0.203$ & $-0.021$ & $0.232$ \\
+ & $(-1.09)$ & $(-0.08)$ & $(1.33)$ \\
+95\% CI & $[-0.57, 0.16]$ & $[-0.53, 0.49]$ & $[-0.11, 0.57]$ \\
+CI width & 0.73 & 1.02 & 0.68 \\
+Normal response & $2.294$ & $4.327$ & $2.375$ \\
+Mega-day firms / days & 8,952 / 110 & 7,897 / 96 & 15,619 / 143 \\
+Observations & 54,937 & 61,547 & 72,675 \\
+Equal across periods: $\chi^2(2)$ = 2.93, $p$ = 0.23 & \multicolumn{3}{l}{Trend in $\beta_3$ per decade: $0.311$ ($t$ = $1.71$)} \\[2pt]
 \midrule
 \multicolumn{4}{l}{\emph{Panel B: CAR$(+2,+60)$}} \\
-SUE $\times$ MegaDay ($\beta_3$) & $0.271$ & $-0.721$ & $0.085$ \\
- & $(0.56)$ & $(-0.71)$ & $(0.18)$ \\
-95\% CI & $[-0.67, 1.21]$ & $[-2.71, 1.26]$ & $[-0.81, 0.98]$ \\
-CI width & 1.89 & 3.97 & 1.80 \\
-SUE ($\beta_1$) & $-0.530$ & $-1.638$ & $-0.402$ \\
-Treated / events & 8,952 / 110 & 7,896 / 96 & 15,137 / 139 \\
-Observations & 17,914 & 15,772 & 30,146 \\
-Equal across periods: $\chi^2(2)$ = 1.14, $p$ = 0.57 & \multicolumn{3}{l}{Trend in $\beta_3$ per decade: $-0.178$ ($t$ = $-0.36$)} \\[2pt]
+SUE $\times$ MegaDay ($\beta_3$) & $0.542$ & $-0.835$ & $-0.156$ \\
+ & $(1.49)$ & $(-1.33)$ & $(-0.44)$ \\
+95\% CI & $[-0.17, 1.25]$ & $[-2.06, 0.39]$ & $[-0.86, 0.54]$ \\
+CI width & 1.42 & 2.46 & 1.40 \\
+Normal response & $1.100$ & $0.037$ & $0.707$ \\
+Mega-day firms / days & 8,952 / 110 & 7,896 / 96 & 15,137 / 139 \\
+Observations & 54,937 & 61,544 & 70,431 \\
+Equal across periods: $\chi^2(2)$ = 4.16, $p$ = 0.12 & \multicolumn{3}{l}{Trend in $\beta_3$ per decade: $-0.480$ ($t$ = $-1.32$)} \\[2pt]
 \midrule
 \multicolumn{4}{l}{\emph{Panel C: Busy-day benchmark, all announcements, CAR$(0,+1)$}} \\
 SUE $\times$ same-day count (per 100) & $0.205^{**}$ & $0.356^{***}$ & $0.014$ \\
@@ -37,5 +37,5 @@ Observations & 54,937 & 61,547 & 72,675 \\
 \bottomrule
 \end{tabular}
 \par\medskip
-\parbox{0.95\linewidth}{\footnotesize Panels A and B re-estimate Table~\ref{tab:main} separately by period on a 2005--2025 sample built with the same methods. Mega-caps are the 6 largest companies by CRSP market value on the last trading day of the previous year (\texttt{data/megacaps\_by\_year.csv}). The equality test is a Wald test on period-specific $\beta_3$ in a pooled model; the trend is $\beta_3$'s interaction with years since 2005 (per decade). Panel C is the classic busy-day test on all non-mega-cap announcements: the interaction of SUE with the number of other same-day announcements (per 100). Standard errors clustered by reaction day; $^{*}$, $^{**}$, $^{***}$: 10\%, 5\%, 1\%.}
+\parbox{0.95\linewidth}{\footnotesize Panels A and B re-estimate column (4) of Table~\ref{tab:main} (all non-mega-cap announcements; SUE interacted with firm characteristics, industry and week; surprise shape; week and day-of-week fixed effects) separately by period on a 2005--2025 sample built with the same methods. Mega-caps are the 6 largest companies by CRSP market value on the last trading day of the previous year (\texttt{data/megacaps\_by\_year.csv}). Normal response: average effect of SUE on non-mega-cap days. Periods share no reaction days, so the three estimates are independent; the equality test is a $\chi^2(2)$ test on them and the trend is their inverse-variance weighted slope on period midpoints (per decade). Panel C is the classic busy-day test on all non-mega-cap announcements: the interaction of SUE with the number of other same-day announcements (per 100). Standard errors clustered by reaction day; $^{*}$, $^{**}$, $^{***}$: 10\%, 5\%, 1\%.}
 \end{table}

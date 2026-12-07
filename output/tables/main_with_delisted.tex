@@ -2,12 +2,12 @@
 \begin{table}[htbp]
 \centering
 \small
-\caption{Adding delisted firms: sample and main result}
+\caption{Survivorship check: survivors only vs the full sample}
 \label{tab:main_with_delisted}
 \begin{tabular}{lrrr}
 \toprule
 \multicolumn{4}{l}{\emph{Panel A: Sample}} \\
- & Before & After & Added \\
+ & Survivors only & Full sample & Added \\
 \midrule
 EDGAR 8-K 2.02 announcements & 105,088 & 132,380 & +27,292 \\
 Firms (CIK) & 3,958 & 5,675 & +1,717 \\
@@ -24,7 +24,7 @@ Mega-cap events & 139 & 139 & +0 \\
 \multicolumn{5}{l}{\emph{Panel B: $\beta_3$ (SUE $\times$ MegaDay)}} \\
  & \multicolumn{2}{c}{CAR$(0,+1)$} & \multicolumn{2}{c}{CAR$(+2,+60)$} \\
 \cmidrule(lr){2-3} \cmidrule(lr){4-5}
- & Before & With delisted & Before & With delisted \\
+ & Survivors only & Full sample & Survivors only & Full sample \\
 \midrule
 Base & $-0.028$ & $-0.081$ & $-0.191$ & $0.351$ \\
  & $(-0.09)$ & $(-0.33)$ & $(-0.29)$ & $(0.61)$ \\
@@ -37,5 +37,5 @@ Base & $-0.028$ & $-0.081$ & $-0.191$ & $0.351$ \\
 \bottomrule
 \end{tabular}
 \par\medskip
-\parbox{0.95\linewidth}{\footnotesize ``Before'' is the sample built from the SEC's current ticker list. ``After'' adds every US common stock (NYSE, AMEX, Nasdaq) that traded in 2018--2025 but was missing from that list, mostly firms delisted before the end of 2025 (82\% of the added linked announcements come from delisted stocks). Their 8-K Item 2.02 times come from EDGAR and pass through the same pipeline (reaction day, identifiers, SUE, matching, CARs, controls). CARs include CRSP delisting returns. Same model, controls, fixed effects and clustering as Table~\ref{tab:main}; $t$-statistics in parentheses; $^{*}$, $^{**}$, $^{***}$: 10\%, 5\%, 1\%.}
+\parbox{0.95\linewidth}{\footnotesize ``Full sample'' is the sample used in every other table, so its $\beta_3$ equals Table~\ref{tab:main}. ``Survivors only'' is our first version, built from the SEC's current company list, which leaves out firms that delisted before the end of 2025. The full sample adds every US common stock that traded in 2018--2025 but was missing from that list (82\% of the added announcements come from delisted stocks), through the same steps and with CRSP delisting returns. $t$-statistics in parentheses; $^{*}$, $^{**}$, $^{***}$: 10\%, 5\%, 1\%.}
 \end{table}

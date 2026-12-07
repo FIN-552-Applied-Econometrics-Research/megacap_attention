@@ -1,277 +1,252 @@
 # Results
 
 !!! info "Status"
-    All results use the **full sample including delisted firms** (task 19):
-    132,380 earnings releases, 75,050 with an earnings surprise, 15,284
-    treated announcements on 139 mega-cap days. **Headline: β₃ ≈ 0. Mega-cap
-    days crowd out attention, but not price discovery.**
-    Sections go from the main result to how the data were built.
+    **Revised after the professor's review (task 21).** The main test is now a
+    regression on **every** non-mega-cap announcement (74,858, of which 15,284
+    fall on 139 mega-cap days) with SUE interacted with everything the twins
+    were matched on. Matched twins, now also chosen by Mahalanobis nearest
+    neighbours, are the second test. **Headline: mega-cap days take attention
+    away from other firms, but β₃ ≈ 0: prices react the same.** All results
+    include firms that later delisted.
 
 ## Tables for the paper
 
-Every table is a self-contained LaTeX `table` float (needs
-`\usepackage{booktabs}`). From `paper/main.tex`, include one with
-`\input{../output/tables/<file>}`.
+The paper (`paper/main.tex`) takes copies of these files from `paper/tables/`
+(copied by `src/17_paper_assets.py`). Each is a self-contained LaTeX `table`
+float (needs `\usepackage{booktabs}`).
 
 | Paper table | File | Made by |
 |---|---|---|
-| 1. Sample by year | [`output/tables/summary.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/summary.tex) | `notebooks/10_summary.ipynb` |
-| 2. Descriptive statistics | same file as Table 1 | `notebooks/10_summary.ipynb` |
-| 3. Balance test | [`output/tables/balance.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/balance.tex) | `notebooks/10_summary.ipynb` |
-| 4. Main regressions, all firms (base and + market move) | [`output/tables/main.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/main.tex) | `src/08_regress.py` |
-| 5. Main regressions, small and low-coverage halves | [`output/tables/main_halves.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/main_halves.tex) | `src/08_regress.py` |
-| 6. Calendar-time portfolio alphas | [`output/tables/alpha.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/alpha.tex) | `src/09_portfolio.py` |
-| 7. Attention (Wikipedia pageviews) | [`output/tables/attention.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/attention.tex) | `src/11_attention.py` |
-| 8. Robustness: same-week twins only | [`output/tables/robust_sameweek.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/robust_sameweek.tex) | `src/12_robust_sameweek.py` |
-| 9. Robustness: news spillover | [`output/tables/robust_linked.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/robust_linked.tex) | `src/13_robust_linked.py` |
-| 10. Drift under three return models | [`output/tables/drift_robust.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/drift_robust.tex) | `src/14_drift_robust.py` |
-| 12. Over time, 2005–2025 | [`output/tables/over_time.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/over_time.tex) | `src/16_longrun.py analyze` |
-| 11. Adding delisted firms: before vs after | [`output/tables/main_with_delisted.tex`](https://github.com/FIN-552-Applied-Econometrics-Research/megacap_attention/blob/main/output/tables/main_with_delisted.tex) | `src/15_delisted.py report` |
+| 1. Sample by year (all announcements) | `output/tables/sample_all.tex` | `src/22_descriptives.py` |
+| 2. Descriptives: mega-cap days vs other days | `output/tables/descriptives_all.tex` | `src/22_descriptives.py` |
+| 3. Attention, all announcements (Wikipedia) | `output/tables/attention.tex` | `src/21_attention_full.py` |
+| **4. Main result: all announcements, column by column** | `output/tables/main.tex` | `src/18_fullmarket.py` |
+| 5. Main result: extensions | `output/tables/main_ext.tex` | `src/18_fullmarket.py` |
+| 6. Drift under three return models | `output/tables/drift_robust.tex` | `src/18_fullmarket.py` |
+| 7. Additional test: matched twins (nearest, five nearest, same weekday) | `output/tables/matched.tex` | `src/19_knn_match.py` |
+| 8. Calendar-time portfolios: mega-cap days vs other days | `output/tables/alpha.tex` | `src/09_portfolio.py` |
+| 9. Over time, 2005–2025 | `output/tables/over_time.tex` | `src/16_longrun.py analyze` |
+
+Older matched-sample tables are still produced for reference but are no longer
+in the paper: `matched_main.tex`, `matched_halves.tex` (`src/08_regress.py`),
+`robust_sameweek.tex` (`src/12`), `robust_linked_matched.tex` (`src/13`),
+`drift_robust_matched.tex` (`src/14`), `main_with_delisted.tex` (`src/15`),
+`attention_matched.tex` (`src/11`), `summary.tex` and `balance.tex` (`notebooks/10_summary.ipynb`).
 
 | Figure | File | Made by |
 |---|---|---|
-| SUE distribution | `output/figures/sue_hist.png` | `src/04_sue.py` |
-| CAR paths, treated vs control | `output/figures/car_paths.png` | `notebooks/06_car_checks.ipynb` |
+| CAR paths, mega-cap days vs other days | `output/figures/car_paths_all.pdf` | `src/22_descriptives.py` |
+| Wikipedia views | `paper/figures/attention_bars.pdf` | `src/17_paper_assets.py` |
+| β₃ in every specification | `paper/figures/beta3_forest.pdf` | `src/17_paper_assets.py` |
 | Event-time placebo | `output/figures/placebo.png` | `src/10_placebo.py` |
 | β₃ by period, 2005–2025 | `output/figures/beta3_over_time.pdf` | `src/16_longrun.py analyze` |
 
-## Main result (β₃)
+## First question: does attention fall? (Table 3)
 
-From `src/08_regress.py` (`output/tables/main.tex`, `main_halves.tex`).
-1:1 matched sample; SUE, CARs and |market return| in percent; controls,
-industry and quarter fixed effects; standard errors clustered by reaction day.
-"+ Market move" adds |market return on the reaction day| and its interaction
-with SUE.
+From `src/21_attention_full.py`. Every non-mega-cap announcement whose firm has
+an English Wikipedia page (found through the SEC CIK in Wikidata): 31,812
+announcements (42.5%), 7,439 on mega-cap days. Abnormal views = log(1 + views
+on the reaction day) − log(1 + median daily views over the 56 days ending 3
+days before). Regression of abnormal views on MegaDay, clustered by reaction day.
 
-**Table 4: all firms**
-
-| | (1) CAR(0,+1) | (2) CAR(0,+1) + market move | (3) CAR(+2,+60) | (4) CAR(+2,+60) + market move |
+| | (1) | (2) | **(3) main** | (4) |
 |---|---|---|---|---|
-| SUE (β₁) | 1.838*** (5.97) | 1.931*** (6.02) | −0.936 (−0.76) | −0.697 (−0.54) |
-| MegaDay (β₂) | −0.141 (−0.97) | −0.144 (−0.96) | 0.404 (1.15) | 0.382 (1.07) |
-| **SUE × MegaDay (β₃)** | **−0.081 (−0.33)** | **−0.019 (−0.07)** | **0.351 (0.61)** | **0.521 (0.90)** |
-| \|Market return\| × SUE | | −0.134 (−0.90) | | −0.349 (−1.21) |
-| **95% CI for β₃** | **[−0.56, 0.39]** | **[−0.52, 0.49]** | **[−0.78, 1.49]** | **[−0.61, 1.65]** |
-| CI as % of β₁ | −30% to +21% | −27% to +25% | | |
-| Fama-MacBeth β₃ | −0.204 (−0.72) | −0.247 (−0.64) | 0.504 (0.53) | 0.043 (0.04) |
-| N | 30,135 | 30,135 | 29,430 | 29,430 |
-| R² | 0.043 | 0.044 | 0.195 | 0.196 |
+| **MegaDay** | −0.070 (t = −6.70) | −0.040 (−6.55) | **−0.027 (−4.03)** | −0.022 (−2.00) |
+| Change in views | −6.8% | −3.9% | **−2.6%** | −2.2% |
+| Controls (baseline views, size, analysts, same-day), industry, weekday FE | No | Yes | Yes | Yes |
+| Quarter FE | No | Yes | No | No |
+| Week FE | No | No | Yes | Yes |
+| Days ±1 from a mega-cap day dropped | No | No | No | Yes |
+| N | 31,812 | 31,812 | 31,812 | 26,570 |
 
-**Table 5: β₃ where crowding out should be strongest**
+Column (3) by mega-cap: Nvidia days −0.015 (t = −0.93); other five −0.028
+(t = −3.86). Raw: views rise 23.8% above normal on mega-cap days vs 32.8% on
+other days.
 
-| | Small, CAR(0,+1) | Small, CAR(+2,+60) | Low cov., CAR(0,+1) | Low cov., CAR(+2,+60) |
+!!! success "Attention moves, prices do not"
+    **The attention drop survives the same-week comparison** used in the price
+    test: firms on mega-cap days get about 2.6% fewer views than firms
+    reporting on other days of the same week (t = −4.0). So it is not just
+    lower attention in busy weeks; it is lower on the mega-cap day itself.
+    Dropping the days right next to mega-cap days barely changes it. With
+    β₃ ≈ 0 (Table 4), mega-cap days **crowd out attention but not price
+    discovery**.
+
+The earlier twin-based version (`src/11_attention.py`, `attention_matched.tex`)
+gave −0.032 (t = −4.02) and is kept for reference.
+
+## Main result: all announcements (Table 4)
+
+From `src/18_fullmarket.py`. Why not only twins? The professor asked why we
+compare against a matched twin when a regression on the whole market can do the
+matching for us. So the main test uses every non-mega-cap announcement and puts
+**everything the twins were matched on into the regression as an interaction
+with SUE**:
+
+```
+CAR = a + b1 SUE + b2 MegaDay + b3 SUE × MegaDay
+      + controls + SUE × controls          size, BM, analysts, past return, same-day count
+      + industry FE + SUE × industry       (Fama-French 12)
+      + Miss + SUE × Miss + SUE|SUE|       shape of the surprise
+      + week FE + SUE × week + weekday FE  timing
+      + e
+```
+
+MegaDay = 1 if the reaction day is a mega-cap reaction day. The six mega-caps
+are excluded. Standard errors clustered by reaction day (1,887 days). Because
+SUE is interacted with many variables, the "normal response" is the average
+effect of SUE on ordinary days (a numerical derivative of the fitted model).
+
+The table builds up one group of terms at a time:
+
+| | (1) | (2) | (3) | **(4) main** |
 |---|---|---|---|---|
-| β₃, base | −0.194 (−0.74) | 0.485 (0.74) | −0.165 (−0.60) | 0.352 (0.49) |
-| 95% CI | [−0.71, 0.32] | [−0.79, 1.76] | [−0.70, 0.37] | [−1.06, 1.76] |
-| β₃, + market move | −0.133 (−0.48) | 0.660 (1.01) | −0.074 (−0.26) | 0.391 (0.54) |
-| N | 14,983 | 14,633 | 15,022 | 14,674 |
+| Adds | controls, industry + quarter FE | SUE × firm traits, SUE × industry | surprise shape | week FE, SUE × week, weekday FE |
+| **β₃, CAR(0,+1)** | **0.404 (t = 2.14)** | 0.276 (1.43) | 0.163 (0.88) | **0.038 (0.21)** |
+| 95% CI | [0.03, 0.77] | [−0.10, 0.65] | [−0.20, 0.52] | **[−0.31, 0.38]** |
+| Normal response | 1.465 | 2.063 | 2.004 | 2.380 |
+| β₂ (MegaDay) | −0.060 (−0.48) | −0.062 (−0.50) | −0.131 (−1.06) | −0.102 (−0.72) |
+| R² | 0.038 | 0.044 | 0.068 | 0.094 |
+| **β₃, CAR(+2,+60)** | −0.255 (−0.83) | −0.231 (−0.74) | −0.271 (−0.86) | **−0.084 (−0.25)** |
+| 95% CI | [−0.86, 0.35] | [−0.84, 0.38] | [−0.89, 0.35] | [−0.75, 0.58] |
+| N (CAR(0,+1) / drift) | 72,478 / 70,241 | | | 72,478 / 70,241 |
 
-*t*-statistics in parentheses. Crowding out (H1) predicts β₃ < 0 for
-CAR(0,+1) and β₃ > 0 for CAR(+2,+60).
+!!! abstract "What the build-up shows"
+    **Column (1) would have told the wrong story.** It finds a significant
+    *stronger* reaction on mega-cap days (0.40, t = 2.14). Two things explain
+    it, and the later columns remove both:
 
-!!! abstract "What β₃ means"
-    Across every specification, β₃ is close to zero and far from
-    significant. A 1 percentage point earnings surprise moves the two-day CAR
-    by 1.84% on an ordinary day (β₁, t = 5.97) and by essentially the same
-    amount on a mega-cap day (β₃ = −0.08, t = −0.33). **The 95% confidence
-    interval, [−0.56, 0.39], rules out a mega-cap-day effect larger than
-    about 30% of the normal response in the crowding-out direction or 21% in
-    the crowding-in direction.** The drift model, the small-firm and
-    low-coverage halves, the market-move control and Fama-MacBeth estimates
-    all agree. Two caveats bound the null: the interval still admits effects
-    as large as the 17% macro-day effect of Hirshleifer and Sheng (2022), and
-    there is no post-earnings drift in this period (β₁ for drift is
-    insignificant) for a distraction effect to create.
+    - **Surprise shape (column 3).** Firms reporting on mega-cap days have
+      smaller surprises (mean |SUE| 0.43 vs 0.65), and the price response
+      flattens for big surprises (SUE|SUE| t = −8.7; misses get a different
+      slope, t = −4.7). A straight line therefore makes small-surprise firms
+      look more responsive per unit.
+    - **Busy season (column 4).** Mega-cap days fall in the peak weeks of
+      earnings season, when every firm's reaction is a bit stronger (the
+      placebo below shows the same thing). Week fixed effects × SUE compare a
+      mega-cap day only with other days of the same week.
 
-!!! tip "How to report a null: lead with the interval"
-    "Not significant" alone could mean the test is too noisy to detect
-    anything. The confidence interval says what the data **rule out**. Report
-    β₃'s interval in every table, and in the text scale it by the normal
-    response β₁: "the earnings response on mega-cap days is within −30% to
-    +21% of the normal response". Every robustness section below gives its
-    interval for the same reason.
+    **Column (4) is the main result: β₃ = 0.04 (t = 0.21).** The interval
+    rules out a mega-cap day weakening the normal reaction by more than 13%
+    or strengthening it by more than 16%, a tighter bound than the twin
+    design gave (−30% to +21%).
 
-!!! info "Market move vs distraction (card 12)"
-    Controlling for the size of the market move on the reaction day leaves
-    β₃ essentially unchanged (−0.08 → −0.02 for CAR(0,+1); 0.35 → 0.52 for
-    drift; all insignificant), so the market move was not hiding any crowding
-    out.
+## Extensions of the main result (Tables 5 and 6)
 
-## Over time: was the effect ever there? (Table 12)
+All on column (4).
 
-From `src/16_longrun.py`. A separate 2005–2025 sample (8-K Item 2.02 exists
-from August 2004) built with the same pipeline. Mega-caps are chosen by a
-fixed rule: the 6 largest companies by CRSP market value on the last trading
-day of the previous year (`output/megacaps_by_year.csv`). Early years are GE,
-Exxon, Microsoft, Citigroup, Walmart and P&G; Apple from 2010, Alphabet from
-2014, Amazon from 2016, Nvidia from 2024. 195,324 announcements with SUE,
-32,906 treated on 349 mega-cap days.
+| | β₃, CAR(0,+1) | β₃, CAR(+2,+60) | N (CAR(0,+1)) |
+|---|---|---|---|
+| Main | 0.038 (0.21) | −0.084 (−0.25) | 72,478 |
+| + market move (\|market return\| and × SUE) | 0.018 (0.10) | −0.015 (−0.04) | 72,478 |
+| Small firms (below quarter median size) | −0.043 (−0.23) | −0.504 (−1.17) | 35,720 |
+| Few analysts (below quarter median) | −0.147 (−0.71) | −0.549 (−1.42) | 35,163 |
+| Linked firms dropped (chips, hardware, mega-cap customers; 7.7%) | 0.055 (0.30) | −0.074 (−0.20) | 66,809 |
+
+| Drift return model | β₃ (t) | 95% CI | Mean drift (%) | N |
+|---|---|---|---|---|
+| Market model | −0.084 (−0.25) | [−0.75, 0.58] | −1.99 | 70,241 |
+| Market-adjusted | 0.037 (0.11) | [−0.62, 0.69] | −0.61 | 70,241 |
+| Size/BM-adjusted | 0.139 (0.41) | [−0.52, 0.80] | −0.75 | 66,554 |
+
+Nothing is significant. Crowding out predicts β₃ < 0 for CAR(0,+1) and β₃ > 0
+for drift; the small-firm and few-analyst drift estimates point the other way.
+The market model's negative mean drift is the alpha drag (59 × the estimated
+pre-announcement alpha); the other two models carry no such trend.
+
+## Additional test: matched twins (Table 7)
+
+From `src/19_knn_match.py`. The twin design answers the same question by
+direct comparison. How a twin is found (professor's question 2):
+
+1. **Exact group.** Same Fama-French 12 industry, reaction day 2 to 5 trading
+   days before or after the treated firm's, not itself near a mega-cap day.
+2. **Distance.** Percentile ranks within the quarter of size, SUE,
+   book-to-market and analyst coverage; Mahalanobis distance
+   D = √((rᵢ − rⱼ)′ S⁻¹ (rᵢ − rⱼ)), which scales each variable by its
+   spread and allows for correlation between them.
+3. **Nearest neighbours.** The closest candidate (k = 1) or the five closest
+   (k = 5, weight 1/5 each), with replacement.
+
+| Design | Matched | β₃, CAR(0,+1) | β₃, CAR(+2,+60) | Std. diff.: size, SUE, BM, analysts |
+|---|---|---|---|---|
+| Nearest twin (k = 1) | 98.1% | −0.196 (−0.79) [−0.68, 0.29] | −0.605 (−1.49) | −0.03, 0.02, 0.06, −0.03 |
+| Five nearest (k = 5) | 98.1% | −0.159 (−0.71) [−0.60, 0.28] | −0.413 (−1.18) | −0.02, 0.01, 0.06, −0.03 |
+| Same weekday (exactly ±5 days) | 92.9% | 0.193 (0.71) [−0.34, 0.72] | −0.137 (−0.26) | 0.00, 0.03, 0.06, 0.01 |
+
+!!! info "Professor's questions on the twins"
+    - **Same weekday.** Firms that always report on, say, Wednesday might
+      differ. Taking the twin from exactly one week before or after (same
+      weekday) gives 0.19, insignificant.
+    - **Book-to-market gap.** All designs leave a small BM gap (standardized
+      difference about 0.06, well under the usual 0.1 threshold). On the
+      percentile-rank scale we match on it is 0.03, and trimming outliers does
+      not change it: it is a leftover from matching four variables at once,
+      not a failure to match on BM. The regressions control for BM anyway.
+
+The first-version twins (rank distance on size and SUE, `src/05_match.py`) are
+still estimated in `output/knn_results.md` for reference but are not in the paper.
+
+## Over time: was the effect ever there? (Table 9)
+
+From `src/16_longrun.py analyze`. A separate 2005–2025 sample built with the
+same pipeline (8-K Item 2.02 exists from August 2004). Mega-caps are the 6
+largest companies by CRSP market value on the last trading day of the previous
+year (`output/megacaps_by_year.csv`): early years GE, Exxon, Microsoft,
+Citigroup, Walmart and P&G; Apple from 2010, Alphabet from 2014, Amazon from
+2016, Nvidia from 2024. **Each period is estimated with the main specification,
+column (4)**, on all non-mega-cap announcements (194,907; 32,906 on 349
+mega-cap days).
 
 ![β₃ by period](assets/beta3_over_time.png)
 
 | | 2005–2010 | 2011–2017 | 2018–2025 |
 |---|---|---|---|
-| **β₃, CAR(0,+1)** | **−0.324 (t = −1.14)** | **−0.186 (t = −0.47)** | **0.153 (t = 0.62)** |
-| 95% CI | [−0.88, 0.23] | [−0.96, 0.59] | [−0.33, 0.64] |
-| CI width | 1.12 | 1.55 | 0.96 |
-| Normal response β₁ | 0.882 | 3.364 | 1.746 |
-| CI as % of β₁ | −100% to +26% | −29% to +18% | −19% to +37% |
-| β₃, CAR(+2,+60) | 0.271 (0.56) | −0.721 (−0.71) | 0.085 (0.18) |
-| Treated / mega-cap days | 8,952 / 110 | 7,897 / 96 | 15,619 / 143 |
-| **Busy-day benchmark:** SUE × same-day count (per 100), all announcements | **0.205 (t = 2.28)** | **0.356 (t = 3.91)** | 0.014 (t = 0.30) |
+| **β₃, CAR(0,+1)** | **−0.203 (t = −1.09)** | **−0.021 (t = −0.08)** | **0.232 (t = 1.33)** |
+| 95% CI | [−0.57, 0.16] | [−0.53, 0.49] | [−0.11, 0.57] |
+| Normal response | 2.294 | 4.327 | 2.375 |
+| CI as % of normal response | −25% to +7% | −12% to +11% | −5% to +24% |
+| β₃, CAR(+2,+60) | 0.542 (1.49) | −0.835 (−1.33) | −0.156 (−0.44) |
+| Mega-day firms / days | 8,952 / 110 | 7,897 / 96 | 15,619 / 143 |
+| **Busy-day benchmark:** SUE × same-day count (per 100) | **0.205 (t = 2.28)** | **0.356 (t = 3.91)** | 0.014 (t = 0.30) |
 
-Periods equal? CAR(0,+1): χ²(2) = 1.90, p = 0.39; drift: p = 0.57. Trend in
-β₃ per decade: 0.20 (t = 0.65) for CAR(0,+1), −0.18 (t = −0.36) for drift.
+Periods equal? CAR(0,+1): χ²(2) = 2.93, p = 0.23; drift: p = 0.12. The
+periods share no reaction days, so the three estimates are independent; the
+trend is their inverse-variance weighted slope on period midpoints: 0.31 per
+decade (t = 1.71) for CAR(0,+1), −0.48 (t = −1.32) for drift.
 
 !!! abstract "Did the effect exist before 2018?"
-    **There is no significant mega-cap-day effect in any period.** The point
-    estimates move from the crowding-out direction in 2005–2010 (−0.32) and
-    2011–2017 (−0.19) to slightly positive in 2018–2025 (+0.15), a pattern
-    consistent with an effect that faded. But none is significant, the three
-    periods cannot be told apart (p = 0.39), and the time trend is
-    insignificant.
-
-    **How sure we are depends on the period.** For 2011–2017 and 2018–2025
-    the intervals rule out effects larger than about 20% to 30% of the normal
-    earnings response. For 2005–2010 the normal response itself was small
-    (β₁ = 0.88, the financial-crisis years), so the interval still allows a
-    mega-cap day to cancel most of it. We cannot rule out a sizeable early
-    effect; we can rule out a large one since 2011.
-
-!!! info "The busy-day benchmark"
-    The classic test of Hirshleifer, Lim and Teoh (2009), more same-day
-    announcements × surprise, does **not** show slower reactions on busy days
-    at any point since 2005. In 2005–2017 busy days have *stronger* reactions
-    (significant), and since 2018 there is no difference. Their 1995–2004
-    finding of distraction on busy days does not carry into our period; the
-    market had already adapted to many announcements at once before the
-    mega-cap era.
+    **No period shows a significant effect.** The estimate leans toward
+    crowding out in 2005–2010 (−0.20) and turns slightly positive by
+    2018–2025 (+0.23), but the periods cannot be told apart (p = 0.23).
+    Even in 2005–2010 the interval rules out a mega-cap day cutting the
+    normal reaction by more than about a quarter. Busy days, the classic
+    Hirshleifer, Lim and Teoh (2009) test, never slowed reactions in our
+    period: they were *stronger* in 2005–2017 and no different since 2018.
 
 Note: 2018–2025 here uses the year-by-year rule (it includes Berkshire, Tesla,
 J&J and UnitedHealth in some years and Nvidia only from 2024), so it differs
 from the main analysis, which fixes the six AI-era mega-caps. Both find
 β₃ ≈ 0.
 
-## Adding delisted firms (Table 11)
+## Calendar-time portfolio alphas (Table 8)
 
-From `src/15_delisted.py`. The original EDGAR pull started from the SEC's
-*current* ticker list, so firms that stopped trading before late 2025 were
-missing. Their 8-K Item 2.02 filings were added and every step re-run; CARs
-include CRSP delisting returns (already inside `crsp.dsf_v2` daily returns,
-flagged on 4,826 delisting days).
+From `src/09_portfolio.py`. Each quarter, all announcements are sorted into
+SUE quintiles; buy the top quintile, sell the bottom, hold days +2 to +61,
+equal-weighted. Built separately from firms on mega-cap days and from **every
+firm reporting on other days** (the market benchmark). Newey-West (10 lags)
+*t*-statistics; factors from Ken French's data library.
 
-| | Survivors only | Full sample | Added |
+| | Mega-cap days | Other days | Difference |
 |---|---|---|---|
-| EDGAR 8-K 2.02 announcements | 105,088 | 132,380 | +27,292 |
-| Firms (CIK) | 3,958 | 5,675 | +1,717 |
-| Linked US common stocks | 82,735 | 107,539 | +24,804 |
-| With SUE (price ≥ $5) | 59,775 | 75,050 | +15,275 |
-| Treated announcements | 12,568 | 15,284 | +2,716 |
-| Control announcements (distinct) | 8,310 | 10,162 | +1,852 |
+| CAPM alpha (% per year) | 6.32 (t = 1.76) | 8.21 (t = 3.14) | −1.92 (t = −0.56) |
+| **FF5 + UMD alpha (% per year)** | **5.08 (t = 1.47)** | **7.04 (t = 3.05)** | **−2.02 (t = −0.61)** |
+| Avg. stocks long / short | 84 / 68 | 361 / 375 | |
+| Break-even cost (bp per one-way trade) | 23.3 | 35.9 | |
 
-82% of the added announcements come from delisted stocks. They are smaller
-(median market cap $1.1B vs $2.7B) and miss expectations more often (35% vs
-28%), exactly where distraction should matter most.
-
-| β₃ | Survivors only | Full sample |
-|---|---|---|
-| CAR(0,+1) | −0.028 (t = −0.09), CI [−0.63, 0.58] | −0.081 (t = −0.33), CI [−0.56, 0.39] |
-| CAR(+2,+60) | −0.191 (t = −0.29), CI [−1.48, 1.10] | 0.351 (t = 0.61), CI [−0.78, 1.49] |
-
-The immediate-reaction result is unchanged and its interval is narrower. The
-drift β₃ turns positive (the crowding-out direction) but stays far from
-significant. The survivor-only sample was not hiding an effect.
-
-## Robustness: same-week twins only (Table 8)
-
-From `src/12_robust_sameweek.py`. 36% of treated announcements had no
-same-industry twin in their own event week and borrowed one from elsewhere in
-the quarter. Keeping only same-week pairs:
-
-| | CAR(0,+1), all twins | CAR(0,+1), same week | CAR(+2,+60), all twins | CAR(+2,+60), same week |
-|---|---|---|---|---|
-| β₃, base | −0.081 (−0.33) | **−0.225 (−0.85)** | 0.351 (0.61) | 0.248 (0.35) |
-| 95% CI | [−0.56, 0.39] | [−0.75, 0.30] | [−0.78, 1.49] | [−1.16, 1.65] |
-| β₃, + market move | −0.019 (−0.07) | −0.129 (−0.45) | 0.521 (0.90) | 0.361 (0.52) |
-| N | 30,135 | 19,461 | 29,430 | 18,756 |
-
-| Mega-cap | Treated | Same-week twin | Kept |
-|---|---|---|---|
-| NVDA | 1,396 | 1,389 | 99% |
-| AAPL | 4,289 | 3,858 | 90% |
-| AMZN | 3,949 | 2,792 | 71% |
-| GOOGL | 3,482 | 2,495 | 72% |
-| MSFT | 3,884 | 2,629 | 68% |
-| META | 5,360 | 2,006 | 37% |
-| **All** | **15,284** | **9,858** | **64%** |
-
-The restriction costs 36% of treated announcements and 36 of 139 events. β₃
-moves towards crowding out (−0.08 → −0.23) but stays insignificant, and the
-intervals overlap almost completely. The borrowed twins were not driving the
-result.
-
-## Robustness: news spillover (Table 9)
-
-From `src/13_robust_linked.py`. Linked firms (7.8% of the sample): the
-Fama-French 48 Chips industry, semiconductor equipment (SIC 3559), computer
-and networking hardware (SIC 3570–3579), and 195 firms that name a mega-cap
-as a major customer in Compustat Segments. Co-movement controls: each firm's
-beta on the relevant mega-cap's daily return (days −250 to −30) and that beta
-× the mega-cap's return on the reaction day.
-
-| | CAR(0,+1) | CAR(+2,+60) |
-|---|---|---|
-| β₃, baseline | −0.081 (t = −0.33) | 0.351 (t = 0.61) |
-| β₃, linked firms dropped | −0.081 (t = −0.33), CI [−0.57, 0.41] | 0.523 (t = 0.86), CI [−0.67, 1.72] |
-| β₃, co-movement controls | −0.083 (t = −0.34) | 0.360 (t = 0.62) |
-
-β₃ does not move when linked firms are dropped or co-movement is controlled
-for. The null result is not spillover news cancelling a distraction effect.
-
-## Robustness: drift under three return models (Table 10)
-
-From `src/14_drift_robust.py`. CAR(+2,+60) under the market model,
-market-adjusted returns (nothing estimated), and returns adjusted by the
-firm's 5×5 size × book-to-market cell (a simplified DGTW benchmark).
-
-| | Market model | Market-adjusted | Size/BM-adjusted |
-|---|---|---|---|
-| SUE (β₁) | −0.936 (t = −0.76) | −0.711 (−0.60) | −0.983 (−0.79) |
-| MegaDay (β₂) | 0.404 (1.15) | 0.294 (0.85) | 0.210 (0.72) |
-| **SUE × MegaDay (β₃)** | **0.351 (0.61)** | **0.607 (1.07)** | **0.689 (1.18)** |
-| 95% CI for β₃ | [−0.78, 1.49] | [−0.50, 1.72] | [−0.45, 1.83] |
-| Mean drift (%) | −1.40 | −0.44 | −0.41 |
-| N | 29,430 | 29,430 | 28,125 |
-
-!!! info "Why the versions differ (sentence for the paper)"
-    The market model subtracts each stock's estimated pre-announcement alpha
-    for 59 days, so stocks that fell before bad news (or rose before good
-    news) mechanically show a reversal-like drift; market-adjusted and
-    size/BM-adjusted returns carry no such trend, which moves β₃ from 0.35 to
-    0.61 and 0.69, in the direction crowding out predicts, but none is
-    significant and all three intervals overlap.
-
-The conclusion does not depend on the return model, and no model shows
-post-earnings drift at all (β₁).
-
-## Calendar-time portfolio alphas (Table 6)
-
-From `src/09_portfolio.py`. Each quarter, announcements are sorted into SUE
-quintiles; the portfolio buys the top quintile and sells the bottom, holding
-each from day +2 to +61, equal-weighted. Newey-West (10 lags) *t*-statistics;
-factors from Ken French's data library.
-
-| | Treated | Control | Treated − Control |
-|---|---|---|---|
-| CAPM alpha (% per year) | 6.32 (t = 1.76) | 7.85 (t = 1.83) | −1.06 (t = −0.23) |
-| **FF5 + UMD alpha (% per year)** | **5.08 (t = 1.47)** | **6.85 (t = 1.64)** | **−1.26 (t = −0.27)** |
-| Avg. stocks long / short | 84 / 68 | 55 / 48 | |
-| Days (dropped: < 5 per side) | 1,977 (11) | 1,985 (8) | 1,974 |
-| Break-even cost (bp per one-way trade) | 23.3 | 34.5 | |
-
-No significant drift alpha in either group, treated firms earn slightly
-*less* than controls (the opposite of crowding out), and break-even costs of
-23–35 bp are at or below typical small- and mid-cap spreads.
+The market-wide strategy earns significant post-earnings drift, but the
+mega-cap-day strategy earns slightly **less**, the opposite of crowding out
+(insignificant).
 
 ## Event-time placebo
 
@@ -293,46 +268,13 @@ from any mega-cap day.
   average of the six surrounding days (0.68).
 - The whole window around mega-cap days reacts more strongly than off-peak
   reporters: a peak-earnings-season effect, not anticipation of the
-  mega-cap.
+  mega-cap. This is the same busy-season effect that makes column (1) of
+  Table 4 positive; the week fixed effects in column (4) remove it.
 
-## Attention check (Table 7)
+The placebo uses the controls of column (1); it is a diagnostic of timing,
+not a second estimate of β₃.
 
-From `src/11_attention.py`. English Wikipedia pageviews (users, all access),
-with each firm's page found through the SEC CIK recorded in Wikidata (P5531).
-Abnormal views = log(1 + views on the reaction day) − log(1 + median daily
-views over the 56 days ending 3 days before). 1:1 matched sample; 54% of
-announcements have a page (7,439 treated, 7,399 control; 1,336 companies).
-
-| | Treated | Control | Difference |
-|---|---|---|---|
-| Abnormal views, mean (log points) | 0.214 | 0.271 | −0.057 (t = −9.32) |
-| Implied change vs baseline | +23.8% | +31.1% | |
-| Matched pairs (4,594) | | | −0.062 (t = −8.70) |
-| Regression on MegaDay, clustered by day | | | −0.057 (t = −4.41) |
-| **+ controls** (day of week, quarter, industry, baseline views, size, analysts, same-day count) | | | **−0.032 (t = −4.02)** |
-| Nvidia days only, with controls | | | −0.013 (t = −0.71) |
-| Other five mega-caps, with controls | | | −0.032 (t = −3.95) |
-| Same-event matches only, with controls | | | −0.020 (t = −2.16) |
-
-!!! success "Attention moves, prices do not"
-    **Attention to treated firms does drop on mega-cap days.** Both groups
-    get more Wikipedia traffic on their earnings day, but treated firms get a
-    smaller boost (+24% vs +31%). About half of the raw gap comes from timing
-    (day of week and season); a robust gap of about 3% of views remains with
-    full controls (t = −4.0). The drop comes from the five mega-caps that
-    report in clustered peak weeks; Nvidia days alone show no significant
-    drop.
-
-    Put together with β₃ ≈ 0 (Table 4), mega-cap days **crowd out attention
-    but not price discovery**: earnings news is priced just as fast and as
-    fully even when fewer people look at the firm. Professional and
-    algorithmic readers of disclosures, not the casual attention Wikipedia
-    measures, set prices on earnings days.
-
-Caveats: Wikipedia measures mostly retail and casual attention, and firms
-with a page are larger and better known than the average sample firm.
-
-## Sample and balance
+## Earlier matched-sample tables (reference)
 
 From `notebooks/10_summary.ipynb` (`output/tables/summary.tex`,
 `output/tables/balance.tex`), 1:1 matched sample.
@@ -369,7 +311,7 @@ Firm totals count each firm once.
 
 N = 15,284 per group (fewer where a variable is missing; see `summary.tex`).
 
-### Table 3: balance test
+### Balance test (first-version twins; no longer a paper table)
 
 | Variable | Treated | Control | Difference | *t* | Std. diff. |
 |---|---|---|---|---|---|
