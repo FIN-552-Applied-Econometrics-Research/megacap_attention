@@ -140,7 +140,7 @@ def plot(res):
             ax.spines[sp].set_visible(False)
         ax.spines["bottom"].set_color(grid)
         ax.tick_params(colors=ink2, length=0)
-    axes[0].set_ylabel("SUE × Day$_k$ coefficient (95% CI)", color=ink2)
+    axes[0].set_ylabel("β₃ for each day: SUE × Day$_k$ (95% CI)", color=ink2)
     fig.suptitle("Event-time placebo: does the earnings response change around mega-cap days?",
                  x=0.01, ha="left", color=ink, fontsize=12)
     fig.tight_layout()

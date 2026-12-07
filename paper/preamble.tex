@@ -1,0 +1,146 @@
+% =====================================================================
+%  Shared preamble for main.tex (paper) and story.tex (story).
+%  Tables come from tables/ and figures from figures/, both copied from
+%  output/ by src/17_paper_assets.py. Numbers in the text are macros from
+%  numbers.tex (same script), so nothing is typed by hand.
+% =====================================================================
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{placeins}   % \FloatBarrier keeps each table under its own heading
+\usepackage[font=small, labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=3pt}
+\usepackage[authoryear, round]{natbib}
+\usepackage[colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black,
+            urlcolor=blue!50!black]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, calc, shapes.geometric, fit, backgrounds}
+\usepackage[most]{tcolorbox}
+
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\input{numbers}
+
+% ---- colours (same as the figures) ----
+\definecolor{treat}{HTML}{2A78D6}
+\definecolor{twin}{HTML}{EB6834}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{softgrey}{HTML}{E4E3DF}
+
+% ---- boxes for key results and plain-language notes ----
+\newtcolorbox{keyresult}[1][]{colback=treat!6, colframe=treat!70, boxrule=0.6pt,
+  arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt, fonttitle=\bfseries, title=#1}
+\newtcolorbox{plainnote}[1][]{colback=softgrey!40, colframe=ink2!50, boxrule=0.4pt,
+  arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt, fonttitle=\bfseries, title=#1}
+
+% ---- notation ----
+\newcommand{\CAR}{\mathit{CAR}}
+\newcommand{\SUE}{\mathit{SUE}}
+\newcommand{\MegaDay}{\mathit{MegaDay}}
+
+% ---- TikZ styles ----
+\tikzset{
+  box/.style={draw=ink2, rounded corners=3pt, align=center, font=\small,
+               minimum height=1.05cm, text width=2.35cm, fill=white},
+  hl/.style={box, draw=treat, fill=treat!8, line width=0.9pt},
+  arr/.style={-{Stealth[length=2.2mm]}, ink2, line width=0.7pt},
+  lbl/.style={font=\footnotesize, text=ink2, align=center},
+}
+
+% =====================================================================
+%  Diagram 1: the pipeline, from filings to the test
+% =====================================================================
+\newcommand{\PipelineDiagram}{%
+\begin{tikzpicture}[node distance=0.45cm and 0.5cm]
+  \node[box] (a) {SEC filings\\\footnotesize exact release time};
+  \node[box, right=of a] (b) {Reaction day\\\footnotesize first day prices can move};
+  \node[box, right=of b] (c) {Link the databases\\\footnotesize CIK $\to$ PERMNO};
+  \node[box, right=of c] (d) {Earnings surprise\\\footnotesize actual vs forecast};
+  \node[box, below=0.9cm of d] (e) {All announcements\\\footnotesize mega-cap days vs same week};
+  \node[box, left=of e] (f) {Price reaction\\\footnotesize abnormal returns};
+  \node[box, left=of f] (g) {Controls\\\footnotesize size, value, analysts};
+  \node[hl, left=of g] (h) {Main test\\\footnotesize $\beta_3$};
+  \draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d);
+  \draw[arr] (d) -- (e); \draw[arr] (e) -- (f); \draw[arr] (f) -- (g); \draw[arr] (g) -- (h);
+\end{tikzpicture}}
+
+% =====================================================================
+%  Diagram 2: the reaction-day rule (Nvidia, 26-27 August 2026)
+% =====================================================================
+\newcommand{\ReactionDayDiagram}{%
+\begin{tikzpicture}[x=0.6cm, y=1cm]
+  % one row per day, 4am (x=0) to 8pm (x=16); market hours 9:30-16:00 shaded
+  \foreach \y/\name in {2.2/Wed 26 Aug, 0/Thu 27 Aug} {
+    \fill[softgrey!80] (5.5,\y-0.2) rectangle (12,\y+0.2);
+    \draw[ink2] (0,\y) -- (16,\y);
+    \foreach \h/\t in {0/4am, 5.5/9:30, 12/4pm, 16/8pm}
+      \draw[ink2] (\h,\y-0.2) -- (\h,\y-0.3) node[below, lbl] {\t};
+    \node[font=\small\bfseries, anchor=east] at (-0.4,\y) {\name};
+    \node[lbl] at (8.75,\y-0.48) {market open};
+  }
+  % Wednesday: a morning release (priced Wed) and Nvidia after the close
+  \fill[ink2] (3,2.2) circle (3.2pt);
+  \node[lbl, above=0.12cm] at (3,2.3) {7:00 release $\Rightarrow$ priced \textbf{Wed} (not treated)};
+  \fill[treat] (12.35,2.2) circle (3.6pt);
+  \node[lbl, text=treat, above=0.12cm, align=left] at (13.6,2.3) {\textbf{Nvidia 4:21pm}, after close};
+  % Thursday: a release before the open
+  \fill[treat] (3,0) circle (3.2pt);
+  \node[lbl, text=treat, above=0.12cm] at (3,0.1) {7:00 release, before open};
+  % both land on Thursday
+  \node[box, draw=treat, fill=treat!8, line width=0.9pt, text width=3.3cm] (rd) at (20.2,1.1)
+       {\textbf{Reaction day: Thu 27 Aug}\\\footnotesize same day as Nvidia $\Rightarrow$ \textbf{treated}};
+  \draw[arr, treat] (12.6,2.2) to[out=0, in=150] (rd.north west);
+  \draw[arr, treat] (3,-0.12) .. controls (4,-1.25) and (15.5,-1.25) .. (rd.south west);
+\end{tikzpicture}}
+
+% =====================================================================
+%  Diagram 3: treated firms and their twins
+% =====================================================================
+\newcommand{\TwinDiagram}{%
+\begin{tikzpicture}[x=1.15cm, y=1cm]
+  \foreach \k in {-5,...,5} {
+    \pgfmathsetmacro{\a}{abs(\k)}
+    \ifnum\k=0
+      \fill[treat!85] (\k-0.45,0) rectangle (\k+0.45,0.8);
+      \node[font=\small\bfseries, text=white] at (\k,0.4) {0};
+    \else\ifdim\a pt<1.5pt
+      \fill[softgrey] (\k-0.45,0) rectangle (\k+0.45,0.8);
+      \node[font=\small, text=ink2] at (\k,0.4) {\ifnum\k>0 +\fi\k};
+    \else
+      \fill[twin!75] (\k-0.45,0) rectangle (\k+0.45,0.8);
+      \node[font=\small, text=white] at (\k,0.4) {\ifnum\k>0 +\fi\k};
+    \fi\fi
+  }
+  \node[lbl, text=treat, text width=3.2cm] at (0,1.35) {\textbf{mega-cap day}\\treated firms report here};
+  \node[lbl, text width=1.8cm] at (-1,-0.55) {skipped};
+  \node[lbl, text width=1.8cm] at (1,-0.55) {skipped};
+  \node[lbl, text=twin, text width=4.2cm] at (-3.5,-0.6) {\textbf{twins} come from here};
+  \node[lbl, text=twin, text width=4.2cm] at (3.5,-0.6) {\textbf{twins} come from here};
+  \node[lbl] at (0,-1.25) {trading days from the mega-cap reaction day};
+\end{tikzpicture}}
+
+% =====================================================================
+%  Diagram 4: what the two hypotheses predict, and what we found
+% =====================================================================
+\newcommand{\LogicDiagram}{%
+\begin{tikzpicture}[node distance=0.5cm and 0.7cm]
+  \node[box, text width=2.6cm] (m) {A mega-cap reports earnings};
+  \node[box, right=of m, yshift=0.9cm, text width=3cm] (o) {Attention to other firms \textbf{falls}};
+  \node[box, right=of m, yshift=-0.9cm, text width=3cm] (i) {Attention to other firms \textbf{rises}};
+  \node[box, right=of o, text width=3.4cm] (o2) {Weaker reaction on the day, more drift later\\\footnotesize crowding out (H1)};
+  \node[box, right=of i, text width=3.4cm] (i2) {Stronger, faster reaction\\\footnotesize crowding in (H2)};
+  \draw[arr] (m.east) -- (o.west); \draw[arr] (m.east) -- (i.west);
+  \draw[arr] (o) -- (o2); \draw[arr] (i) -- (i2);
+  \node[hl, below=1.05cm of i2, text width=10.2cm, xshift=-2.9cm] (f)
+    {\textbf{What we found:} attention falls ($\AttCoefViews$\% Wikipedia views vs the same week),
+     \textbf{but the price reaction is unchanged} ($\beta_3 = \BthreeMain$).
+     Mega-cap days crowd out attention, not price discovery.};
+\end{tikzpicture}}

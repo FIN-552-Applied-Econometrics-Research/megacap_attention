@@ -6,36 +6,36 @@
 \label{tab:alpha}
 \begin{tabular}{lccc}
 \toprule
- & Treated & Control & Treated $-$ Control \\
+ & Mega-cap days & Other days & Difference \\
  & (1) & (2) & (3) \\
 \midrule
 \multicolumn{4}{l}{\emph{Panel A: CAPM}} \\
-Alpha (\% per day) & $0.025^{*}$ & $0.031^{*}$ & $-0.004$ \\
- & $(1.76)$ & $(1.83)$ & $(-0.23)$ \\
-Alpha (\% per year) & $6.32$ & $7.85$ & $-1.06$ \\
-Market beta & $-0.027$ & $0.028$ & $-0.056$ \\
+Alpha (\% per day) & $0.025^{*}$ & $0.033^{***}$ & $-0.008$ \\
+ & $(1.76)$ & $(3.14)$ & $(-0.56)$ \\
+Alpha (\% per year) & $6.32$ & $8.21$ & $-1.92$ \\
+Market beta & $-0.027$ & $-0.012$ & $-0.015$ \\
 \midrule
 \multicolumn{4}{l}{\emph{Panel B: Five factors + momentum}} \\
-Alpha (\% per day) & $0.020$ & $0.027$ & $-0.005$ \\
- & $(1.47)$ & $(1.64)$ & $(-0.27)$ \\
-Alpha (\% per year) & $5.08$ & $6.85$ & $-1.26$ \\
-Mkt$-$RF & $0.000$ & $0.057^{***}$ & $-0.059^{*}$ \\
-SMB & $-0.025$ & $0.060$ & $-0.086$ \\
-HML & $-0.076^{**}$ & $-0.017$ & $-0.058$ \\
-RMW & $0.124^{***}$ & $0.180^{***}$ & $-0.059$ \\
-CMA & $0.049$ & $0.071$ & $-0.022$ \\
-UMD & $0.111^{***}$ & $0.107^{***}$ & $0.004$ \\
-$R^2$ & 0.094 & 0.041 & 0.024 \\
+Alpha (\% per day) & $0.020$ & $0.028^{***}$ & $-0.008$ \\
+ & $(1.47)$ & $(3.05)$ & $(-0.61)$ \\
+Alpha (\% per year) & $5.08$ & $7.04$ & $-2.02$ \\
+Mkt$-$RF & $0.000$ & $0.025^{*}$ & $-0.025$ \\
+SMB & $-0.025$ & $-0.017$ & $-0.008$ \\
+HML & $-0.076^{**}$ & $0.062^{***}$ & $-0.138^{***}$ \\
+RMW & $0.124^{***}$ & $0.179^{***}$ & $-0.055$ \\
+CMA & $0.049$ & $0.033$ & $0.016$ \\
+UMD & $0.111^{***}$ & $0.081^{***}$ & $0.030$ \\
+$R^2$ & 0.094 & 0.129 & 0.078 \\
 \midrule
 \multicolumn{4}{l}{\emph{Panel C: Portfolio}} \\
-Mean long-short return (\% per day) & $0.024$ & $0.033$ & $-0.007$ \\
-Trading days & 1,977 & 1,985 & 1,974 \\
-Avg.\ stocks long / short & 84 / 68 & 55 / 48 &  \\
-Days dropped ($<$5 per side) & 11 & 8 &  \\
-Annual one-way turnover (both legs) & 21.8 & 19.8 &  \\
-Break-even cost (bp per trade) & 23.3 & 34.5 &  \\
+Mean long-short return (\% per day) & $0.024$ & $0.032$ & $-0.008$ \\
+Trading days & 1,977 & 2,001 & 1,977 \\
+Avg.\ stocks long / short & 84 / 68 & 361 / 375 &  \\
+Days dropped ($<$5 per side) & 11 & 7 &  \\
+Annual one-way turnover (both legs) & 21.8 & 19.6 &  \\
+Break-even cost (bp per trade) & 23.3 & 35.9 &  \\
 \bottomrule
 \end{tabular}
 \par\medskip
-\parbox{0.95\linewidth}{\footnotesize Each calendar quarter, all announcements are sorted into SUE quintiles. The treated portfolio buys treated (mega-cap day) announcements in the top quintile and sells those in the bottom quintile, holding each from trading day $+2$ to $+61$ after its reaction day, equal-weighted within each leg. The control portfolio does the same with the matched control announcements. Column (3) is the difference of the daily long-short returns. Days with fewer than 5 stocks on either side are dropped. Returns and alphas are in percent; $t$-statistics in parentheses use Newey-West standard errors with 10 lags; $^{*}$, $^{**}$, $^{***}$: 10\%, 5\%, 1\%. Break-even cost is the five-factor + momentum annual alpha divided by annual one-way turnover of both legs; n/a when the alpha is not positive. Factors: Ken French data library.}
+\parbox{0.95\linewidth}{\footnotesize Each calendar quarter, all announcements are sorted into SUE quintiles. The mega-cap-day portfolio buys announcements whose reaction day is a mega-cap reaction day in the top quintile and sells those in the bottom quintile, holding each from trading day $+2$ to $+61$ after its reaction day, equal-weighted within each leg. The other-days portfolio does the same with every other announcement (the six mega-caps excluded). Column (3) is the difference of the daily long-short returns. Days with fewer than 5 stocks on either side are dropped. Returns and alphas are in percent; $t$-statistics in parentheses use Newey-West standard errors with 10 lags; $^{*}$, $^{**}$, $^{***}$: 10\%, 5\%, 1\%. Break-even cost is the five-factor + momentum annual alpha divided by annual one-way turnover of both legs; n/a when the alpha is not positive. Factors: Ken French data library.}
 \end{table}

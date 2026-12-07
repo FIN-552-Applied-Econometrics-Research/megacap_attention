@@ -1,0 +1,582 @@
+% =====================================================================
+%  The story of the project, in plain language.
+%  Companion to main.tex (the paper). Same preamble, same tables, figures
+%  and number macros, so the two documents always agree.
+%  Compile with pdfLaTeX + BibTeX. On Overleaf: Menu -> Main document -> story.tex
+% =====================================================================
+\documentclass[11pt]{article}
+\input{preamble}
+
+\newtcolorbox{question}{colback=white, colframe=treat, boxrule=0.6pt, arc=2pt,
+  left=6pt, right=6pt, top=3pt, bottom=3pt, fonttitle=\bfseries, title=The question}
+\newtcolorbox{answer}{colback=treat!6, colframe=treat!70, boxrule=0.6pt, arc=2pt,
+  left=6pt, right=6pt, top=3pt, bottom=3pt, fonttitle=\bfseries, title=The answer}
+\newtcolorbox{nextidea}{colback=twin!6, colframe=twin!70, boxrule=0.6pt, arc=2pt,
+  left=6pt, right=6pt, top=3pt, bottom=3pt, fonttitle=\bfseries, title=What could we try next?}
+\newtcolorbox{lesson}{colback=softgrey!40, colframe=ink2!60, boxrule=0.4pt, arc=2pt,
+  left=6pt, right=6pt, top=3pt, bottom=3pt, fonttitle=\bfseries, title=Lesson learned}
+
+\newcommand{\how}{\par\smallskip\noindent\textbf{How we did it.}\ }
+
+\title{Lost in Nvidia's Shadow\\[4pt] \large The story of our project, step by step}
+\author{Devminda Abeynayake \and Arnav Aggarwal}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{plainnote}[How to read this]
+This is the plain-language companion to our paper. It walks through every step we took: what we wanted to know,
+how we got there, and what we found. Part~A builds the data. Part~B runs the experiments, starting with attention and then prices, each one told as
+\emph{question $\to$ approach $\to$ answer}, followed by ideas for what to try next. Part~C pulls it together.
+Every number comes straight from our results files, so it always matches the paper. Words in
+\textit{italics} are explained in the glossary at the end.
+\end{plainnote}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{The big question}
+
+Imagine it is Wednesday 26 August 2026. Nvidia, one of the most valuable companies in the world, releases its
+earnings at 4:21~pm. The same evening and the next morning, dozens of smaller companies release theirs too. On
+Thursday morning, investors wake up to all of this news at once.
+
+Our question is simple: \textbf{when a giant company reports, do investors stop paying attention to the smaller
+companies reporting on the same day, and does that slow down how their news gets into the stock price?}
+
+There are two possible answers, and they point in opposite directions:
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{\LogicDiagram}
+  \caption{Two competing ideas, and (in the box) what we eventually found.}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Crowding out:} everyone is busy reading about Nvidia, so a small company's good or bad news gets
+        a weaker reaction on the day. The rest of the reaction trickles in over the next weeks (\textit{drift}).
+  \item \textbf{Crowding in:} Nvidia's news brings everyone to their screens, so the small company's news gets
+        noticed \emph{more} and priced faster.
+\end{itemize}
+
+The six ``giants'' (we call them \textit{mega-caps}) are Nvidia, Apple, Microsoft, Alphabet, Amazon and Meta.
+Our main sample is every US earnings release from 2018 to 2025.
+
+% =====================================================================
+\section{Part A: Building the data}
+
+Before we could test anything, we had to build a clean dataset. Figure~\ref{fig:s-pipeline} shows the chain of
+steps; each box is one script in our code.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{\PipelineDiagram}
+  \caption{The data pipeline, from SEC filings to the main test.}
+  \label{fig:s-pipeline}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\subsection{Step 1: Getting access to the data}
+
+\textbf{What we needed.} Three big databases, through the university's WRDS account: CRSP (daily stock
+prices), Compustat (company accounts) and I/B/E/S (what analysts expected each company to earn).
+
+\how We wrote a script that logs in and checks the latest date in each table, and we set up a shared code
+repository so both of us could work without overwriting each other.
+
+\textbf{What we found.} Everything was available, but daily stock prices stop at 31 December 2025, so that is
+where our sample ends.
+
+\begin{lesson}
+CRSP had quietly switched to a new file format. The old tables stop at the end of 2024. If we had used them, all
+of 2025 would have silently disappeared from our study.
+\end{lesson}
+
+% ---------------------------------------------------------------------
+\subsection{Step 2: When exactly did each company release its results?}
+
+\textbf{Why it matters.} This is the heart of the project. We need to know whether a company spoke before the
+market opened or after it closed. Databases often get the date wrong by a day and never record the time.
+
+\how US companies must file their earnings press release with the SEC as a form called an
+\textit{8-K, Item 2.02}. The SEC records the exact second it accepted each filing, and its website is free.
+We downloaded every such filing.
+
+\textbf{What we found.} \NAnn{} earnings releases from \NFirms{} companies between 2018 and 2025.
+
+\begin{lesson}
+The SEC's times end in a ``Z'', and we were told the times were really New York time. They are not: they are
+UTC (London winter time). We caught it by checking a known case. Nvidia's 4:20~pm releases showed up as 21:20 in
+winter and 20:20 in summer. Only real UTC shifts with daylight saving like that. \textbf{Always check timestamps
+against a case where you know the answer.}
+\end{lesson}
+
+% ---------------------------------------------------------------------
+\subsection{Step 3: When could the market react?}
+
+\textbf{The idea.} A release at 7~am is priced that same day, because the market opens at 9:30. A release at
+4:21~pm is priced the \emph{next} day, because the market has already closed. So we work out each release's
+\textit{reaction day}: the first trading day the market could respond.
+
+\begin{figure}[H]
+  \centering
+  \resizebox{\linewidth}{!}{\ReactionDayDiagram}
+  \caption{The reaction-day rule on Nvidia's August 2026 report.}
+\end{figure}
+
+A company is \textbf{treated} when its reaction day is the same as a mega-cap's. This gives \NEvents{} mega-cap
+reaction days in 2018--2025.
+
+\begin{lesson}
+Calendar dates mislead. On Nvidia's report date, several firms released in the morning. They were priced a full
+day before Nvidia and never competed with it. A simple date match would have put them in the wrong group.
+\end{lesson}
+
+% ---------------------------------------------------------------------
+\subsection{Step 4: Connecting the databases}
+
+\textbf{The problem.} Every database names companies differently: the SEC uses a CIK number, CRSP a PERMNO,
+Compustat a GVKEY and I/B/E/S its own ticker. Nothing can be merged until we translate between them.
+
+\how We built a translation table and checked each link was valid on the announcement date. We kept only
+ordinary US company shares (no funds, foreign shares or property trusts).
+
+\textbf{What we found.} \MatchRate\% of US company announcements got all their IDs. That is above the 90\% we
+aimed for.
+
+% ---------------------------------------------------------------------
+\subsection{Step 5: How big was each surprise?}
+
+\textbf{The idea.} To test whether the market reacts less, we first need to know how big the news was. For every
+announcement we compare what the company earned with what analysts expected, and divide by the share price. This
+is the \textit{earnings surprise} (SUE).
+
+\textbf{What we found.} \NSue{} announcements with a usable surprise (stocks priced \$5 or more). Most firms just
+beat the forecast (Figure~\ref{fig:s-sue}), but there are plenty of misses every year.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/sue_hist.png}
+  \caption{Most companies narrowly beat analysts' forecasts; a long tail of big surprises sits on each side.}
+  \label{fig:s-sue}
+\end{figure}
+
+\begin{lesson}
+Analyst data comes in two versions: adjusted for later stock splits, and not adjusted. Mix them and a 2-for-1
+split looks like the company missed its forecast by half. We used matching versions throughout.
+\end{lesson}
+
+% ---------------------------------------------------------------------
+\subsection{Step 6: Who do we compare with?}
+
+\textbf{The idea.} We compare firms reporting on a mega-cap day with \emph{every other} firm that reported in
+2018--2025: \NAll{} announcements by \NFirmsAll{} companies, of which \NMegaday{} fall on one of the \NEvents{}
+mega-cap days. That is about one in five.
+
+\input{tables/sample_all}
+
+\textbf{What we found.} The two groups are not identical (Table~\ref{tab:descriptives}). Firms reporting on
+mega-cap days are bigger (standardized difference $\StdSize$), followed by more analysts ($\StdAnalysts$), miss
+their forecast less often ($\MissMega$\% vs $\MissOther$\%), have smaller surprises ($\StdAbsSue$), and report on
+busier days ($\StdSameday$). Any of these could change how a stock reacts to news, so the main test has to allow
+for all of them (Experiment~2). One reassuring fact: firms do not seem to hide bad news on mega-cap days. If
+anything, they miss less often.
+
+\input{tables/descriptives_all}
+
+\begin{lesson}
+A \textit{standardized difference} says how different two groups are relative to how spread out the variable is.
+Above about 0.1 is usually treated as a real difference. It is more useful than a $t$-statistic here, because with
+75,000 announcements almost every tiny difference is ``significant''.
+\end{lesson}
+
+% ---------------------------------------------------------------------
+\subsection{Step 7: How much did each stock move?}
+
+\textbf{The idea.} A stock moves for two reasons: its own news, and the whole market moving. We want only the
+first. So for each stock we estimate how it normally moves with the market, and subtract that. What is left is
+the \textit{abnormal return}. We add it up over two windows:
+\begin{itemize}
+  \item \textbf{CAR(0,+1)}: the reaction day and the next day. The \emph{immediate} reaction.
+  \item \textbf{CAR(+2,+60)}: the following three months. The slow \emph{drift}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/car_paths_all.pdf}
+  \caption{Firms on mega-cap days (orange) and on other days (blue) jump by a similar amount on good news (left)
+  and bad news (right). Already a hint of the answer.}
+\end{figure}
+
+We also checked ten random stocks against WRDS's own event-study tool: the daily returns were identical.
+
+% ---------------------------------------------------------------------
+\subsection{Step 8: Adding the usual controls}
+
+We added the standard company characteristics that affect how stocks react to news: size, book-to-market (value
+vs growth), number of analysts, past year's return, and how many other firms reported that day. Each is missing
+for under 7\% of announcements.
+
+% =====================================================================
+\section{Part B: The experiments}
+
+Each experiment below follows the same pattern: the question, how we approached it, and the answer. Figure
+\ref{fig:s-forest} at the end of this part shows all of them on one chart.
+
+\begin{plainnote}[How to read a result]
+Most experiments estimate one number, \textbf{$\beta_3$}: \emph{how much does the price reaction to the same
+surprise change on a mega-cap day?} Zero means no change. Crowding out predicts a \emph{negative} $\beta_3$ for
+the immediate reaction. Every estimate comes with a \textit{confidence interval}: the range of values the data
+are consistent with. If the interval includes zero, we cannot say the effect is real. If the interval is narrow,
+we can also say how big the effect \emph{could} be at most.
+\end{plainnote}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 1: Does attention actually move?}
+
+\begin{question}
+Before asking about prices: do people actually pay less attention to a company that reports on a mega-cap day?
+\end{question}
+
+\how We used Wikipedia page views as a measure of how many people look at each company (\AttCoverage\% of
+announcements, \AttN{} in all, have a page). For each announcement we compared views on the earnings day with the
+company's usual level. Then we compared firms on mega-cap days with firms reporting on other days \emph{of the
+same week}, so we are not just picking up that the busiest weeks of earnings season are crowded for everyone.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\linewidth]{figures/attention_bars.pdf}
+  \caption{Everyone gets more views on earnings day, but mega-cap-day firms get a smaller boost.}
+\end{figure}
+
+\begin{answer}
+\textbf{Yes, attention drops.} Firms on mega-cap days get $+\AttTreated$\% extra views, other firms
+$+\AttControl$\%. Compared with firms in the same week, and holding size, analysts and normal views fixed, they
+get about $\AttDropViews$\% fewer views ($t = \AttT$). It still holds when we drop firms reporting the day before
+or after a mega-cap day ($\AttNearViews$\%, $t = \AttNearT$). The drop comes from the five giants that report in
+crowded weeks; Nvidia days alone show no clear drop.
+\end{answer}
+
+\input{tables/attention}
+
+\begin{nextidea}
+Measure the attention of \emph{professional} investors: Bloomberg records how often its users read news about each
+company (our pull is ready to run at a terminal), and the SEC logs who downloads each filing.
+\end{nextidea}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 2: The main test}
+
+\begin{question}
+For the same size of surprise, does a stock react less on a mega-cap day than on a normal day?
+\end{question}
+
+\how A \textit{regression} on every announcement. It estimates the normal reaction to a surprise and how much that
+changes on mega-cap days ($\beta_3$). Because firms on mega-cap days differ (Step 6), we let the normal reaction
+depend on everything that could matter, adding one group at a time:
+\begin{enumerate}
+  \item[(1)] the usual controls only;
+  \item[(2)] a separate reaction by firm size, value, analysts, past return, how busy the day is, and industry;
+  \item[(3)] the shape of the surprise: big surprises get a smaller reaction per unit, and misses differ from
+        beats;
+  \item[(4)] timing: compare each mega-cap day only with other days \emph{of the same week}.
+\end{enumerate}
+
+\begin{answer}
+\textbf{No.} Column (1) seems to say the opposite, a \emph{stronger} reaction on mega-cap days
+($\beta_3 = \BthreeA$, $t = \TthreeA$). But that estimate shrinks as each group is added, and in column (4), our
+main result, it is gone: $\beta_3 = \BthreeMain$ ($t = \TthreeMain$). A 1 percentage point surprise normally moves
+the stock by $\NormalMain$\% over two days, and the confidence interval [$\CIloMain$, $\CIhiMain$] means any
+mega-cap effect is \textbf{at most about $\CIloPct$\% to $+\CIhiPct$\% of the normal reaction}. The drift shows
+nothing either ($\beta_3 = \BthreeDrift$).
+\end{answer}
+
+\input{tables/main}
+
+\begin{lesson}
+Mega-cap days always fall in the busiest weeks of earnings season, and prices react a bit more to every surprise in
+those weeks. Mega-cap-day firms also have smaller surprises, which look like a stronger reaction per unit in a
+straight-line model. A simple comparison mistakes both for a mega-cap effect. \textbf{Compare like with like,
+here the same week.}
+\end{lesson}
+
+\begin{nextidea}
+Look \emph{inside} the day with intraday prices: maybe the reaction is slower in the first hour on a mega-cap
+morning, even if it catches up by the close.
+\end{nextidea}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 3: Where distraction should hurt most}
+
+\begin{question}
+Maybe the effect only shows up for small companies, or for companies few analysts follow?
+\end{question}
+
+\how The main test on the smaller half of firms, and separately on the half with fewest analysts.
+
+\begin{answer}
+\textbf{Still no.} $\beta_3 = \BthreeSmall$ for small firms and $\BthreeLowcov$ for little-followed firms, both
+insignificant.
+\end{answer}
+
+\begin{nextidea}
+Split by who owns the stock: firms mostly held by retail investors versus institutions.
+\end{nextidea}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 4: Nvidia moved the whole market, not just attention}
+
+\begin{question}
+A mega-cap report often moves the entire market. Could a big market move be hiding a distraction effect?
+\end{question}
+
+\how We added how much the whole market moved that day as an extra control.
+
+\begin{answer}
+\textbf{Nothing changes:} $\beta_3 = \BthreeMkt$ with the control.
+\end{answer}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 5: Is it news, not distraction? And are the comparison days clean?}
+
+\begin{question}
+Nvidia's results are real news for chip makers and its suppliers. Could real news be cancelling out a distraction
+effect? And firms reporting the day right after a mega-cap day might still be distracted. Do they spoil the
+comparison?
+\end{question}
+
+\how Dropped linked firms (chips, hardware, and companies that list a mega-cap as a major customer;
+$\LinkedShare$\% of the sample). Separately, dropped every firm reporting one day before or after a mega-cap day.
+
+\begin{answer}
+\textbf{No change:} $\beta_3 = \BthreeLinked$ without linked firms and $\BthreeNear$ without the neighbouring days.
+\end{answer}
+
+\input{tables/main_ext}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 6: Measuring drift a different way}
+
+\begin{question}
+The usual way of measuring three-month returns carries each stock's past trend forward. Does our drift result
+depend on that?
+\end{question}
+
+\how Re-measured drift without any estimated trend, and against similar-sized, similar-value stocks.
+
+\begin{answer}
+\textbf{Same conclusion.} The drift $\beta_3$ is $\BthreeDriftMA$ and $\BthreeDriftSBM$, never significant.
+\end{answer}
+
+\begin{lesson}
+Over three months, the usual ``market model'' can flip the sign of the drift. Firms that fell before bad news
+looked like they recovered afterwards. Long-horizon returns need care.
+\end{lesson}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 7: A direct comparison with twins}
+
+\begin{question}
+The main test relies on a regression model. Do we get the same answer by simply comparing each firm with a very
+similar firm?
+\end{question}
+
+\how For each firm on a mega-cap day we found its \textit{twin}: a company in the same industry that reported 2 to
+5 trading days away and is closest in size, surprise, value and analyst coverage (measured with a
+\textit{Mahalanobis distance}). We also tried the five closest twins, and twins from exactly one week earlier or
+later (the same weekday).
+
+\begin{figure}[H]
+  \centering
+  \resizebox{0.85\linewidth}{!}{\TwinDiagram}
+  \caption{Firms on the mega-cap day and the days their twins come from.}
+\end{figure}
+
+\begin{answer}
+\textbf{Same answer.} $\beta_3 = \BthreeNNOne$ with the nearest twin, $\BthreeNNFive$ with five, and
+$\BthreeWkday$ with same-weekday twins, none significant. The twins really are similar: every standardized
+difference is below 0.1, unlike the raw comparison in Step 6.
+\end{answer}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 8: Could you make money from it?}
+
+\begin{question}
+If news on mega-cap days were priced slowly, buying the best surprises and selling the worst among those firms
+would earn more than doing the same with everyone else. Does it?
+\end{question}
+
+\how We built that portfolio from firms on mega-cap days and, separately, from all firms reporting on other days,
+held each stock for three months, and checked its return against the standard risk factors (the \textit{alpha}).
+
+\begin{answer}
+\textbf{No.} The market-wide strategy earns $\AlphaC$\% a year ($t = \AlphaCt$), the well-known post-earnings
+drift. The mega-cap-day strategy earns $\AlphaT$\% ($t = \AlphaTt$), slightly \emph{less}, the opposite of what
+crowding out predicts, and the difference ($\AlphaDiff$\%) is not significant.
+\end{answer}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 9: A day-by-day check (the placebo)}
+
+\begin{question}
+If the giant really distracts investors, the effect should be strongest exactly on the mega-cap day. Is it?
+\end{question}
+
+\how We ran the simple test (column 1) separately for each day from 3 days before to 3 days after the mega-cap
+day.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/placebo.png}
+  \caption{No spike on day 0. The mega-cap day looks just like the days around it.}
+\end{figure}
+
+\begin{answer}
+\textbf{No spike.} Day 0 ($\PlaceboZero$) is no bigger than the average of the days around it
+($\PlaceboOthers$). All seven days react a bit more strongly than quiet off-season days: that is the busy-season
+effect from Experiment 2, which is why the main test compares within the week.
+\end{answer}
+
+% ---------------------------------------------------------------------
+\subsection{Experiment 10: Was the effect ever there?}
+
+\begin{question}
+Finding nothing in 2018--2025 could mean the effect disappeared, or that it never existed. Which is it?
+\end{question}
+
+\how We rebuilt the whole study from 2005, choosing each year's six biggest companies by a fixed rule (early on
+GE, Exxon, Microsoft, Citigroup, Walmart; Nvidia only from 2024), and ran the main test for each period.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/beta3_over_time.pdf}
+  \caption{$\beta_3$ in three periods. None is significant, and they are statistically the same.}
+\end{figure}
+
+\begin{answer}
+\textbf{Not significant in any period.} The estimate leans toward crowding out in 2005--2010 ($\BthreeEarly$), is
+close to zero in 2011--2017 ($\BthreeMid$) and slightly positive after ($\BthreeLate$), but the periods are
+statistically the same ($p = \OverTimeP$). Even in 2005--2010 we can rule out a mega-cap day cutting the reaction
+by more than about a quarter. The old ``busy days slow reactions'' pattern is gone after 2005: busy days actually
+had \emph{stronger} reactions until 2017.
+\end{answer}
+
+% ---------------------------------------------------------------------
+\subsection*{All experiments on one chart}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figures/beta3_forest.pdf}
+  \caption{Every version of the test. Each dot is $\beta_3$; each line is its confidence interval. All the lines
+  cross zero.}
+  \label{fig:s-forest}
+\end{figure}
+
+% =====================================================================
+\section{Part C: What it all means}
+
+\begin{keyresult}[In one sentence]
+Mega-cap days crowd out attention, but not price discovery: fewer people look at the other firms, yet their news
+is priced just as fast and as fully.
+\end{keyresult}
+
+The simplest explanation is that stock prices on earnings day are set by professional investors and computer
+programs that read every filing, not by the casual attention Wikipedia measures. A giant like Nvidia can steal
+the attention of ordinary investors, but those are not the people setting the price. Older studies found that
+busy days slowed reactions; by 2005 the market had already learned to handle many announcements at once.
+
+\subsection*{The lessons, in one list}
+\begin{enumerate}
+  \item Check timestamps against a case where you know the answer (the SEC's UTC times).
+  \item Data providers change formats (CRSP's 2024 switch).
+  \item Stock splits can create fake surprises.
+  \item Long-horizon returns need care (the market-model trend).
+  \item A company list from today misses firms that disappeared (survivorship). We added them back.
+  \item Compare like with like: a simple comparison mistook the busy earnings season for a mega-cap effect.
+  \item A ``no effect'' result only convinces once you have tried hard to break it, so report the confidence
+        interval, not just ``not significant''.
+\end{enumerate}
+
+\subsection*{Ideas for new experiments}
+\begin{enumerate}
+  \item \textbf{Intraday reactions:} use minute-by-minute prices on mega-cap mornings.
+  \item \textbf{Who loses attention:} split firms by retail versus institutional ownership, or use retail order
+        flow.
+  \item \textbf{Other attention shocks:} compare mega-cap days with Federal Reserve decisions, jobs reports or
+        major sporting events.
+  \item \textbf{Other measures of attention:} Bloomberg readership (ready to pull), Google Trends, SEC download
+        logs, news coverage, social media.
+  \item \textbf{Fix release times further:} for about 4\% of announcements the analyst database dates the news a
+        day before the SEC filing; combining both sources could sharpen the timing.
+  \item \textbf{Other countries:} markets with fewer algorithmic traders might still show the old distraction
+        effect.
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Glossary}
+
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+Term & Meaning, in plain words \\
+\midrule
+Mega-cap & One of the six largest companies by stock-market value (Nvidia, Apple, Microsoft, Alphabet, Amazon,
+  Meta in our main sample). \\
+8-K, Item 2.02 & The SEC form a US company files when it releases its quarterly results. \\
+UTC & Universal time (London winter time). New York is 5 hours behind in winter, 4 in summer. \\
+Reaction day & The first trading day the market can respond to a release. \\
+Treated & A firm whose reaction day is the same as a mega-cap's. \\
+Week fixed effects & Letting each calendar week have its own level (and here its own reaction to surprises), so a
+  mega-cap day is compared only with other days of the same week. \\
+Standardized difference & The gap between two group averages divided by how spread out the variable is. Above
+  about 0.1 is a real difference. \\
+Twin & A similar firm (same industry, closest in size, surprise, value and analysts) that reported 2 to 5 trading
+  days away. Used in the additional test. \\
+Mahalanobis distance & A distance between firms over several characteristics at once that does not double count
+  characteristics that move together. \\
+SUE (earnings surprise) & Actual earnings minus what analysts expected, divided by the share price. \\
+Abnormal return & How much a stock moved beyond what the overall market would predict. \\
+CAR & Cumulative abnormal return: abnormal returns added up over a window of days. \\
+Drift & The slow movement in price over the weeks after an announcement. \\
+Regression & A method that estimates how one thing changes with another, holding other things fixed. \\
+Normal response & The average price reaction to a 1-point earnings surprise on an ordinary day. \\
+$\beta_3$ & How much that reaction changes on a mega-cap day. The key number. \\
+$t$-statistic & How many standard errors an estimate is from zero. Roughly, above 2 means ``significant''. \\
+Confidence interval & The range of values the data are consistent with (95\% level). If it includes zero, the
+  effect may be nothing. \\
+Clustering & Allowing firms that report on the same day to have related errors, so we do not overstate how sure
+  we are. \\
+Alpha & The extra return a strategy earns beyond what standard risk factors explain. \\
+Placebo test & Running the test where there should be no effect, to check the method does not invent one. \\
+Survivorship bias & Studying only companies that still exist today, which leaves out the ones that failed. \\
+\bottomrule
+\end{tabularx}
+
+\section{Where everything lives}
+
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+Step & Script & Main output \\
+\midrule
+Data access & \texttt{src/00\_check\_wrds\_access.py} & \texttt{output/wrds\_access\_check.md} \\
+Release times & \texttt{src/01\_edgar.py} & \texttt{data/raw/edgar\_202.parquet} \\
+Reaction days & \texttt{src/02\_reaction\_day.py} & \texttt{data/processed/announcements.parquet} \\
+Linking & \texttt{src/03\_links.py} & \texttt{data/processed/links.parquet} \\
+Surprise & \texttt{src/04\_sue.py} & \texttt{data/processed/sue.parquet} \\
+Price moves & \texttt{src/06\_car.py} & \texttt{data/processed/car.parquet} \\
+Controls & \texttt{src/07\_controls.py} & \texttt{data/processed/controls.parquet} \\
+Trading strategy & \texttt{src/09\_portfolio.py} & \texttt{output/tables/alpha.tex} \\
+Placebo & \texttt{src/10\_placebo.py} & \texttt{output/figures/placebo.png} \\
+Over time & \texttt{src/16\_longrun.py} & \texttt{output/tables/over\_time.tex} \\
+Main test & \texttt{src/18\_fullmarket.py} & \texttt{output/tables/main.tex}, \texttt{main\_ext.tex} \\
+Twins & \texttt{src/19\_knn\_match.py} & \texttt{output/tables/matched.tex} \\
+Bloomberg pull & \texttt{src/20\_bloomberg.py} & \texttt{data/bloomberg/} (not shared) \\
+Attention & \texttt{src/21\_attention\_full.py} & \texttt{output/tables/attention.tex} \\
+Sample tables & \texttt{src/22\_descriptives.py} & \texttt{output/tables/sample\_all.tex}, \texttt{descriptives\_all.tex} \\
+Paper assets & \texttt{src/17\_paper\_assets.py} & \texttt{paper/numbers.tex}, \texttt{paper/tables}, \texttt{paper/figures} \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

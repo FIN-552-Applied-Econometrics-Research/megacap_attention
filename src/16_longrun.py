@@ -16,7 +16,8 @@ Steps (in order):
   3. data --user <wrds>     reaction days + links (offline), then CRSP daily
                             2004-2025, I/B/E/S, Compustat, market index (WRDS)
   4. build                  SUE, matching, CARs, controls (offline)
-  5. analyze                beta_3 by period (2005-10, 2011-17, 2018-25), equality
+  5. analyze                beta_3 by period from the main specification (column 4
+                            of Table main, all announcements), equality
                             test, time trend, busy-day benchmark, CI widths
                             -> output/tables/over_time.tex,
                                output/figures/beta3_over_time.pdf (+ .png)
@@ -392,62 +393,86 @@ def build():
 # ==========================================================================
 # 5. analyze
 # ==========================================================================
+def fullmarket_sample():
+    """All non-mega-cap announcements 2005-2025 with the columns of src/18_fullmarket.py."""
+    u = pd.read_parquet(LPROC / "universe.parquet")
+    car = pd.read_parquet(LPROC / "car.parquet", columns=["accession", "car01", "car2_60"])
+    ctl = pd.read_parquet(LPROC / "controls.parquet")
+    d = (u[u["is_mega"] == 0][["accession", "sue", "ff12", "quarter", "reaction_day", "days_from_mega"]]
+         .merge(car, on="accession")
+         .merge(ctl[["accession", "logsize", "bm", "ceq", "log_analysts", "pastret", "samedaycount"]],
+                on="accession"))
+    for c in d.columns:
+        if pd.api.types.is_extension_array_dtype(d[c]) and pd.api.types.is_numeric_dtype(d[c]):
+            d[c] = d[c].astype("float64")
+    d["negbe"] = (d["ceq"] <= 0).astype(int)
+    d["bm0"] = np.where(d["negbe"] == 1, 0.0, d["bm"])
+    for c in ("sue", "car01", "car2_60", "pastret"):
+        d[c] = 100 * d[c]
+    d["sameday"] = d["samedaycount"] / 100
+    d["reaction_day"] = pd.to_datetime(d["reaction_day"]).astype("datetime64[ns]")
+    d["megaday"] = (d["days_from_mega"] == 0).astype(int)
+    d["wk"] = d["reaction_day"].dt.strftime("%G-%V")
+    d["dow"] = d["reaction_day"].dt.dayofweek
+    d["neg"] = (d["sue"] < 0).astype(int)
+    d["sue2"] = d["sue"] * d["sue"].abs()
+    d = d.dropna(subset=["ff12"])
+    d["ff12"] = d["ff12"].astype(int)
+    d["year"] = d["reaction_day"].dt.year
+    d["period"] = pd.cut(d["year"], [2004, 2010, 2017, 2025], labels=["2005-10", "2011-17", "2018-25"])
+    return d
+
+
 def analyze():
+    """beta_3 by period from the main specification (column 4 of Table main, src/18_fullmarket.py):
+    all non-mega-cap announcements, SUE x controls, SUE x industry, surprise shape,
+    week FE + SUE x week + day of week. Weeks nest inside periods, so each period is
+    estimated on its own; periods share no reaction days, so the estimates are independent.
+    Equality test: chi2(2) on the three estimates. Trend: inverse-variance weighted slope of
+    the three estimates on period midpoints (per decade)."""
     import statsmodels.formula.api as smf
     rg = mod("regress", "08_regress.py")
-    rg.PROC, rg.RAW = LPROC, LRAW
-    s = rg.load()
-    s["year"] = s["reaction_day"].dt.year
-    s["period"] = pd.cut(s["year"], [2004, 2010, 2017, 2025], labels=["2005-10", "2011-17", "2018-25"])
-    s["trend"] = (s["year"] - 2005) / 10            # per decade
+    fm = mod("fullmarket", "18_fullmarket.py")
+    d0 = fullmarket_sample()
+    print(f"{len(d0):,} non-mega-cap announcements 2005-2025, "
+          f"{int(d0['megaday'].sum()):,} on mega-cap days")
+    mid = {"2005-10": (2007.5 - 2005) / 10, "2011-17": (2014 - 2005) / 10, "2018-25": (2021.5 - 2005) / 10}
 
-    def clustered(formula, d):
-        return smf.ols(formula, data=d).fit(
-            cov_type="cluster", cov_kwds={"groups": d["reaction_day"].astype("int64").values})
-
-    res, lines = {}, []
+    res = {}
     for y in ("car01", "car2_60"):
-        d = s.dropna(subset=rg.BASE_NEEDED + [y])
         per = {}
-        for p, g in d.groupby("period", observed=True):
-            mm = clustered(f"{y} ~ {rg.RHS}{rg.FE}", g)
-            lo, hi = mm.conf_int().loc["sue:megaday"]
-            per[p] = {"b": mm.params["sue:megaday"], "t": mm.tvalues["sue:megaday"],
-                      "p": mm.pvalues["sue:megaday"], "lo": lo, "hi": hi, "w": hi - lo,
-                      "b1": mm.params["sue"], "n": int(mm.nobs),
-                      "treated": int(g["megaday"].sum()), "events": g.loc[g.megaday == 1, "event_id"].nunique()}
-        # equality across periods: pooled model with period-specific slopes
-        pooled = clustered(f"{y} ~ C(period) * (sue * megaday) + logsize + bm0 + negbe + log_analysts"
-                           f" + pastret + sameday + sameday:sue{rg.FE}", d)
-        names = [k for k in pooled.params.index if k.startswith("C(period)") and k.endswith("sue:megaday")]
-        Rm = np.zeros((len(names), len(pooled.params)))
-        for i, n in enumerate(names):
-            Rm[i, list(pooled.params.index).index(n)] = 1.0
-        wald = pooled.wald_test(Rm, scalar=True)
-        trend = clustered(f"{y} ~ {rg.RHS} + trend:sue + trend:megaday + trend:sue:megaday{rg.FE}", d)
-        res[y] = {"per": per, "wald_p": float(wald.pvalue), "wald_F": float(wald.statistic),
-                  "trend_b": trend.params["trend:sue:megaday"], "trend_t": trend.tvalues["trend:sue:megaday"],
-                  "trend_lo": trend.conf_int().loc["trend:sue:megaday"][0],
-                  "trend_hi": trend.conf_int().loc["trend:sue:megaday"][1]}
+        for p, g in d0.groupby("period", observed=True):
+            m, dd = fm.fit(g, y, fm.MAIN)
+            lo, hi = m.conf_int().loc["sue:megaday"]
+            per[p] = {"b": m.params["sue:megaday"], "t": m.tvalues["sue:megaday"],
+                      "p": m.pvalues["sue:megaday"], "se": m.bse["sue:megaday"], "lo": lo, "hi": hi,
+                      "w": hi - lo, "b1": fm.normal_response(m, dd), "n": int(m.nobs),
+                      "treated": int(dd["megaday"].sum()),
+                      "events": dd.loc[dd.megaday == 1, "reaction_day"].nunique()}
+            print(f"  {y} {p}: b3 = {per[p]['b']:+.3f} (t = {per[p]['t']:+.2f}) N = {per[p]['n']:,}")
+        P = list(per)
+        b = np.array([per[p]["b"] for p in P])
+        V = np.diag([per[p]["se"] ** 2 for p in P])
+        R = np.array([[1, -1, 0], [0, 1, -1]])
+        Rb = R @ b
+        chi2 = float(Rb @ np.linalg.inv(R @ V @ R.T) @ Rb)
+        from scipy import stats
+        w = 1 / np.diag(V)
+        x = np.array([mid[p] for p in P])
+        xb = (w * x).sum() / w.sum()
+        sxx = (w * (x - xb) ** 2).sum()
+        tb = (w * (x - xb) * b).sum() / sxx
+        tse = np.sqrt(1 / sxx)
+        res[y] = {"per": per, "wald_p": float(stats.chi2.sf(chi2, 2)), "wald_F": chi2,
+                  "trend_b": tb, "trend_t": tb / tse, "trend_lo": tb - 1.96 * tse, "trend_hi": tb + 1.96 * tse}
 
     # busy-day benchmark: all non-mega announcements, same-day count x SUE, by period
-    u = pd.read_parquet(LPROC / "universe.parquet")
-    car = pd.read_parquet(LPROC / "car.parquet", columns=["accession", "car01"])
-    ctl = pd.read_parquet(LPROC / "controls.parquet")
-    b = (u[u["is_mega"] == 0][["accession", "sue", "ff12", "quarter", "reaction_day"]]
-         .merge(car, on="accession").merge(ctl[["accession", "logsize", "bm", "ceq", "log_analysts",
-                                                 "pastret", "samedaycount"]], on="accession"))
-    for c in b.columns:
-        if pd.api.types.is_extension_array_dtype(b[c]) and pd.api.types.is_numeric_dtype(b[c]):
-            b[c] = b[c].astype("float64")
-    b["negbe"] = (b["ceq"] <= 0).astype(int)
-    b["bm0"] = np.where(b["negbe"] == 1, 0.0, b["bm"])
-    for c in ("sue", "car01", "pastret"):
-        b[c] = 100 * b[c]
-    b["sameday"] = b["samedaycount"] / 100
-    b["reaction_day"] = pd.to_datetime(b["reaction_day"])
-    b["period"] = pd.cut(b["reaction_day"].dt.year, [2004, 2010, 2017, 2025],
-                         labels=["2005-10", "2011-17", "2018-25"])
+    b = d0
+
+    def clustered(formula, g):
+        return smf.ols(formula, data=g).fit(
+            cov_type="cluster", cov_kwds={"groups": g["reaction_day"].astype("int64").values})
+
     busy = {}
     need = ["car01", "sue", "sameday", "logsize", "bm0", "negbe", "log_analysts", "pastret",
             "ff12", "quarter", "reaction_day", "period"]
@@ -482,8 +507,8 @@ def write_outputs(res, busy, rg):
         L.append(" & " + " & ".join(f"$({num(per[p]['t'], 2)})$" for p in P) + r" \\")
         L.append(r"95\% CI & " + " & ".join(f"$[{num(per[p]['lo'], 2)}, {num(per[p]['hi'], 2)}]$" for p in P) + r" \\")
         L.append(r"CI width & " + " & ".join(f"{per[p]['w']:.2f}" for p in P) + r" \\")
-        L.append(r"SUE ($\beta_1$) & " + " & ".join(f"${num(per[p]['b1'])}$" for p in P) + r" \\")
-        L.append(r"Treated / events & " + " & ".join(f"{per[p]['treated']:,} / {per[p]['events']}" for p in P) + r" \\")
+        L.append(r"Normal response & " + " & ".join(f"${num(per[p]['b1'])}$" for p in P) + r" \\")
+        L.append(r"Mega-day firms / days & " + " & ".join(f"{per[p]['treated']:,} / {per[p]['events']}" for p in P) + r" \\")
         L.append(r"Observations & " + " & ".join(f"{per[p]['n']:,}" for p in P) + r" \\")
         L.append(rf"Equal across periods: $\chi^2(2)$ = {res[y]['wald_F']:.2f}, $p$ = {res[y]['wald_p']:.2f}"
                  rf" & \multicolumn{{3}}{{l}}{{Trend in $\beta_3$ per decade: ${num(res[y]['trend_b'])}$ "
@@ -497,13 +522,17 @@ def write_outputs(res, busy, rg):
     L.append(r"Mean same-day count & " + " & ".join(f"{busy[p]['mean_sameday']:.0f}" for p in P) + r" \\")
     L.append(r"Observations & " + " & ".join(f"{busy[p]['n']:,}" for p in P) + r" \\")
     L += [r"\bottomrule", r"\end{tabular}", r"\par\medskip",
-          r"\parbox{0.95\linewidth}{\footnotesize Panels A and B re-estimate Table~\ref{tab:main} "
+          r"\parbox{0.95\linewidth}{\footnotesize Panels A and B re-estimate column (4) of "
+          r"Table~\ref{tab:main} (all non-mega-cap announcements; SUE interacted with firm "
+          r"characteristics, industry and week; surprise shape; week and day-of-week fixed effects) "
           r"separately by period on a 2005--2025 sample built with the same methods. Mega-caps are "
           r"the 6 largest companies by CRSP market value on the last trading day of the previous "
-          r"year (\texttt{data/megacaps\_by\_year.csv}). The equality test is a Wald test on "
-          r"period-specific $\beta_3$ in a pooled model; the trend is $\beta_3$'s interaction with "
-          r"years since 2005 (per decade). Panel C is the classic busy-day test on all non-mega-cap "
-          r"announcements: the interaction of SUE with the number of other same-day announcements "
+          r"year (\texttt{data/megacaps\_by\_year.csv}). Normal response: average effect of SUE on "
+          r"non-mega-cap days. Periods share no reaction days, so the three estimates are "
+          r"independent; the equality test is a $\chi^2(2)$ test on them and the trend is their "
+          r"inverse-variance weighted slope on period midpoints (per decade). Panel C is the classic "
+          r"busy-day test on all non-mega-cap announcements: the interaction of SUE with the number "
+          r"of other same-day announcements "
           r"(per 100). Standard errors clustered by reaction day; $^{*}$, $^{**}$, $^{***}$: 10\%, 5\%, 1\%.}",
           r"\end{table}"]
     TEX.parent.mkdir(parents=True, exist_ok=True)
@@ -552,7 +581,7 @@ def write_outputs(res, busy, rg):
     M = ["## Mega-cap days over time (2005-2025)", ""]
     for y in ("car01", "car2_60"):
         per = res[y]["per"]
-        M += [f"### {y}", "", "| Period | beta_3 (t) | 95% CI | width | beta_1 | treated / events | N |",
+        M += [f"### {y}", "", "| Period | beta_3 (t) | 95% CI | width | normal response | mega-day firms / days | N |",
               "|---|---|---|---|---|---|---|"]
         M += [f"| {p} | {per[p]['b']:.3f} ({per[p]['t']:.2f}) | [{per[p]['lo']:.2f}, {per[p]['hi']:.2f}] | "
               f"{per[p]['w']:.2f} | {per[p]['b1']:.3f} | {per[p]['treated']:,} / {per[p]['events']} | {per[p]['n']:,} |"
